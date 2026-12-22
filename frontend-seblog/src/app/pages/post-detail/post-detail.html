@@ -1,0 +1,107 @@
+<div class="post-detail-container">
+  @if (isLoading()) {
+    <div class="loading">
+      <div class="spinner"></div>
+      <p>Загрузка поста...</p>
+    </div>
+  } @else if (error()) {
+    <div class="error-alert">
+      <h3>Ошибка загрузки</h3>
+      <p>{{ error() }}</p>
+      <button (click)="router.navigate(['/'])" class="btn-secondary">
+        Вернуться на главную
+      </button>
+    </div>
+  } @else if (post()) {
+    <article class="post-detail">
+      <header class="post-header">
+        <!-- Категория -->
+        @if (post()!.type) {
+          <a [routerLink]="['/type', post()!.type.slug]" class="category-badge"
+             [style.backgroundColor]="post()!.type.colorHex"
+             [style.color]="post()!.type.colorHex | contrastColor">
+            <span class="category-icon">{{ post()!.type.icon | categoryIcon }}</span>
+            <span>{{ post()!.type.name }}</span>
+          </a>
+        }
+
+        <!-- Заголовок + кнопки действий в одной строке -->
+        <div class="post-title-row">
+          <h1 class="post-title">{{ post()!.title }}</h1>
+          
+          @if (isAuthor) {
+            <div class="post-actions">
+              <a [routerLink]="['/post', post()!.id, 'edit']" class="btn-edit" title="Редактировать">
+                ✏️
+              </a>
+              <button (click)="deletePost()" class="btn-danger" title="Удалить">
+                🗑️
+              </button>
+            </div>
+          }
+        </div>
+        
+        <!-- Мета-информация -->
+        <div class="post-meta">
+          <div class="author-info">
+            <img 
+              [src]="post()!.author.avatarUrl | avatarUrl" 
+              [alt]="post()!.author.username"
+              class="author-avatar"
+              onerror="this.src='/assets/default-avatar.png'"
+            >
+            @if (authService.isAuthenticated()) {
+              <a [routerLink]="['/users/profile', post()!.author.id]" class="author-name">
+                {{ post()!.author.username }}
+              </a>
+            } @else {
+              <span class="author-name">{{ post()!.author.username }}</span>
+            }            
+          </div>
+          
+          <div class="post-dates">
+            <span class="published-date">
+              Опубликовано: {{ post()!.createdAt | date:'dd.MM.yyyy HH:mm' }}
+            </span>
+          </div>
+        </div>
+      </header>
+
+      <!-- Содержимое поста (теперь как HTML) -->
+      <div class="post-content">
+        <div class="post-body" [innerHTML]="post()!.content | safeHtml"></div>
+      </div>
+
+      <!-- Голосование -->
+      <div class="post-voting">
+        <app-vote-buttons
+          entityType="post"
+          [entityId]="post()!.id"
+          [stats]="postVoteStats()"
+          [isVoting]="isVoting()"
+          [orientation]="'horizontal'"
+          [showCounts]="true"
+        />  
+      </div>
+
+      <!-- Статистика -->
+      <div class="post-stats">
+        <div class="stat-item">
+          <span class="stat-icon">️</span>
+          <span>{{ post()?.viewCount ?? 0 }} просмотров</span>
+        </div>
+        <div class="stat-item">
+          <span class="stat-icon">💬</span>
+          <span>{{ post()?.commentCount ?? 0 }} комментариев</span>
+        </div>
+      </div>
+    </article>
+
+    <app-comment-list
+      [postId]="post()!.id"
+      (commentAdded)="onCommentAdded($event)"
+      (commentUpdated)="onCommentUpdated($event)"
+      (commentDeleted)="onCommentDeleted($event)"
+    />
+  }
+</div>

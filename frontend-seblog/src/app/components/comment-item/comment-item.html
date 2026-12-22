@@ -1,0 +1,119 @@
+<article class="comment-item" [class.deleted]="comment().isDeleted">
+      <div class="comment-header">
+        <!-- <img 
+          [src]="getAvatarUrl(comment().author.avatarUrl)" 
+          [alt]="comment().author.username"
+          class="comment-avatar"
+          onerror="this.src='/assets/default-avatar.png'"
+        > -->
+        <img 
+          [src]="comment().author.avatarUrl | avatarUrl" 
+          [alt]="comment().author.username"
+          class="comment-avatar"
+          onerror="this.src='/assets/default-avatar.png'"
+        >
+        <div class="comment-author">
+          @if (isAuthenticated) {
+            <a [routerLink]="['/users/profile', comment().author.id]" class="author-link">
+              <strong>{{ comment().author.username }}</strong>
+            </a>
+          } @else {
+            <strong>{{ comment().author.username }}</strong>
+          }
+          <time class="comment-date" [attr.datetime]="comment().createdAt">
+            {{ comment().createdAt | date:'dd.MM.yyyy HH:mm' }}
+          </time>
+        </div>
+        
+        @if (canEdit() || canDelete()) {
+          <div class="comment-actions">
+            @if (canEdit()) {
+              <button (click)="toggleEdit()" class="btn-outline btn-sm">
+                {{ isEditing() ? 'Отмена' : 'Редактировать' }}
+              </button>
+            }
+            @if (canDelete()) {
+              <button (click)="delete.emit(comment().id)" class="btn-danger btn-sm">
+                Удалить
+              </button>
+            }
+          </div>
+        }
+      </div>
+
+      <div class="comment-voting">
+        <app-vote-buttons
+          entityType="comment"
+          [entityId]="comment().id"
+          [stats]="voteStats()"
+          [isVoting]="isVoting()"
+          [orientation]="'horizontal'"
+          [showCounts]="true"
+        />
+      </div>
+
+      @if (isEditing()) {
+        <app-comment-form
+          [initialContent]="comment().content"
+          submitLabel="Сохранить"
+          cancelLabel="Отмена"
+          (commentSubmitted)="onEditSubmit($event)"
+          (cancel)="toggleEdit()"
+        />
+      } @else {
+        <p class="comment-content">
+          {{ comment().isDeleted ? '[Комментарий удалён]' : comment().content }}
+        </p>
+      }
+
+      @if (!comment().isDeleted) {
+        <div class="comment-actions">
+          @if (isAuthenticated) {
+            <button (click)="toggleReply()" class="btn-outline btn-sm">
+              {{ showReplyForm() ? 'Отмена' : 'Ответить' }}
+            </button>
+          } @else {
+            <span class = "login-promt-text">
+              <a routerLink="/login" class="login-link">Войдите</a>, чтобы ответить
+            </span>
+          }
+
+          @if (comment().replies?.length) {
+            <button (click)="toggleExpand()" class="btn-outline btn-sm">
+              {{ isExpanded() ? 'Скрыть ответы' : `Показать ответы (${comment().replies!.length})` }}
+            </button>
+          }
+
+        </div>
+      }
+
+      @if (showReplyForm()) {
+        <div class="reply-form">
+          <app-comment-form
+            placeholder="Написать ответ..."
+            submitLabel="Ответить"
+            cancelLabel="Отмена"
+            [isReply]="true"
+            [parentId]="comment().id"
+            (commentSubmitted)="onReplySubmit($event)"
+            (cancel)="toggleReply()"
+          />
+        </div>
+      }
+
+      @if (comment().replies?.length && isExpanded()) {
+        <div class="replies">
+          @for (childReply of comment().replies; track childReply.id) {
+            <app-comment-item
+              [comment]="childReply"
+              [postId]="postId()"
+              [depth]="depth() + 1"
+              [isReply]="true"
+              (edit)="edit.emit($event)"
+              (delete)="delete.emit($event)"
+              (reply)="reply.emit($event)"
+            />
+          }
+        </div>
+      }
+    </article>

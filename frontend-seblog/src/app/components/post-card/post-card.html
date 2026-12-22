@@ -1,0 +1,54 @@
+<article class="post-card">
+  <div class="post-header">
+    <div class="post-author">
+      <img 
+        [src]="post()?.author?.avatarUrl | avatarUrl" 
+        [alt]="post()?.author?.username || 'Автор'"
+        class="author-avatar"
+      >
+      <div class="author-info">
+        @if (authService.isAuthenticated()) {
+          <a [routerLink]="['/users/profile', post()?.author?.id]" class="author-name">
+            {{ post()?.author?.username }}
+          </a>
+        } @else {
+          <span class="author-name">{{ post()?.author?.username }}</span>
+        }
+        <span class="post-date">{{ post()?.createdAt | date:'dd.MM.yyyy' }}</span>
+      </div>
+    </div>
+    
+    @if (post()?.type) {
+      <span 
+        class="post-category"
+        [style.backgroundColor]="post()?.type?.colorHex || '#e0e7ff'"
+        [style.color]="getTextColor(post()?.type?.colorHex)"
+      >
+        <i class="category-icon">{{ getCategoryIcon(post()?.type?.icon) }}</i>
+        {{ post()?.type?.name }}
+      </span>
+    }
+  </div>
+  
+  <h3 class="post-title">
+    <a [routerLink]="['/post', post().id]">{{ post().title || 'Без заголовка' }}</a>
+  </h3>
+  
+  <div class="post-footer">
+    <div class="post-stats">
+      <span class="stat">👁️ {{ post()?.viewCount ?? 0 }}</span>
+      <span class="stat">💬 {{ post()?.commentCount ?? 0 }}</span>
+      <span class="stat">👍 {{ post()?.likeCount ?? 0 }}</span>
+    </div>
+    
+    <app-vote-buttons
+      entityType="post"
+      [entityId]="post().id"
+      [stats]="voteStats()"
+      [isVoting]="isVoting()"
+      [orientation]="'horizontal'"
+      [showCounts]="true"
+      [showLoginHint]="false"
+    />
+  </div>
+</article>

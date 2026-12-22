@@ -1,0 +1,15 @@
+<div class="post-create-page">
+  <h1>Создать новый пост</h1>
+
+  @if (errorMessage()) {
+    <div class="alert alert-error">
+      {{ errorMessage() }}
+    </div>
+  }
+
+  <app-post-form
+    mode="create"
+    (submitted)="onSubmit($event)"
+    (cancelled)="onCancel()"
+  />
+</div>
